@@ -4,6 +4,7 @@
 import argparse
 import contextlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ import tempfile
 import time
 
 
-DEFAULT_KO_PROMPT = "다음은 한국어 음성입니다."
+DEFAULT_MAX_SPEAKER_GAP = 0.5
 
 
 MODEL_ALIASES: dict[str, str] = {
@@ -38,43 +39,80 @@ def _dominant_speaker(
     return max(overlap, key=lambda s: (overlap[s], s))
 
 
-def _nearest_speaker(time_point: float, speaker_turns: list[tuple[float, float, str]]) -> str:
-    """Return speaker of the turn nearest to time_point. Tie-break by speaker label (deterministic)."""
-    best_speaker: str = speaker_turns[0][2]
+def _nearest_speaker(
+    start: float,
+    end: float,
+    speaker_turns: list[tuple[float, float, str]],
+    max_gap: float,
+) -> str:
+    """Return the nearest interval's speaker within max_gap, otherwise UNKNOWN."""
+    best_speaker = "UNKNOWN"
     best_dist = float("inf")
     for turn_start, turn_end, speaker in speaker_turns:
-        if turn_start <= time_point <= turn_end:
-            dist = 0.0
-        else:
-            dist = min(abs(time_point - turn_start), abs(time_point - turn_end))
+        dist = max(turn_start - end, start - turn_end, 0.0)
         if dist < best_dist or (dist == best_dist and speaker < best_speaker):
             best_dist = dist
             best_speaker = speaker
-    return best_speaker
+    return best_speaker if best_dist <= max_gap else "UNKNOWN"
 
 
-def _speaker_for_word(word: dict, speaker_turns: list[tuple[float, float, str]]) -> str:
-    """Assign speaker to a word by overlap; fall back to nearest turn when no overlap."""
-    word_start = word["start"]
-    word_end = word["end"]
-    speaker = _dominant_speaker(word_start, word_end, speaker_turns)
-    if speaker is not None:
-        return speaker
-    return _nearest_speaker((word_start + word_end) / 2, speaker_turns)
+def _overlapping_speakers(
+    start: float,
+    end: float,
+    speaker_turns: list[tuple[float, float, str]],
+) -> list[str]:
+    """Find simultaneous speakers inside the interval, excluding sequential turns."""
+    if start == end:
+        speakers = {spk for s, e, spk in speaker_turns if s <= start < e}
+        return sorted(speakers) if len(speakers) > 1 else []
+
+    events = []
+    for turn_start, turn_end, speaker in speaker_turns:
+        s, e = max(start, turn_start), min(end, turn_end)
+        if s < e:
+            events.extend([(s, 1, speaker), (e, -1, speaker)])
+
+    active: dict[str, int] = {}
+    overlapping: set[str] = set()
+    # End events precede start events: touching boundaries are not simultaneous.
+    for _, change, speaker in sorted(events):
+        active[speaker] = active.get(speaker, 0) + change
+        if active[speaker] == 0:
+            del active[speaker]
+        if len(active) > 1:
+            overlapping.update(active)
+    return sorted(overlapping)
+
+
+def _speaker_assignment(
+    start: float,
+    end: float,
+    speaker_turns: list[tuple[float, float, str]],
+    max_gap: float,
+) -> dict:
+    speaker = _dominant_speaker(start, end, speaker_turns)
+    if speaker is None:
+        speaker = _nearest_speaker(start, end, speaker_turns, max_gap)
+    return {
+        "speaker": speaker,
+        "overlap_speakers": _overlapping_speakers(start, end, speaker_turns),
+    }
 
 
 def assign_speakers_by_word(
     segments: list[dict],
     speaker_turns: list[tuple[float, float, str]],
+    max_speaker_gap: float = DEFAULT_MAX_SPEAKER_GAP,
 ) -> list[dict]:
-    """Assign speakers at word level; merge consecutive same-speaker words into new segments.
+    """Assign words by overlap or bounded proximity, preserving simultaneous-speaker flags.
 
-    Falls back to segment-level overlap for segments without word timestamps.
-    Falls back to nearest turn when a word/segment has no overlap with any turn.
-    Returns UNKNOWN only when speaker_turns is empty.
+    Words are merged only when both speaker and overlap flags match.
+    Segments without words use the same assignment rule at segment level.
     """
+    if not math.isfinite(max_speaker_gap) or max_speaker_gap < 0:
+        raise ValueError("max_speaker_gap must be finite and non-negative")
     if not speaker_turns:
-        return [{**seg, "speaker": "UNKNOWN"} for seg in segments]
+        return [{**seg, "speaker": "UNKNOWN", "overlap_speakers": []} for seg in segments]
 
     result: list[dict] = []
 
@@ -82,29 +120,30 @@ def assign_speakers_by_word(
         words = segment.get("words")
 
         if not words:
-            seg_start = segment["start"]
-            seg_end = segment["end"]
-            assigned = _dominant_speaker(seg_start, seg_end, speaker_turns)
-            if assigned is None:
-                assigned = _nearest_speaker((seg_start + seg_end) / 2, speaker_turns)
-            result.append({**segment, "speaker": assigned})
+            assignment = _speaker_assignment(
+                segment["start"], segment["end"], speaker_turns, max_speaker_gap,
+            )
+            result.append({**segment, **assignment})
             continue
 
-        word_speakers = [(_speaker_for_word(w, speaker_turns), w) for w in words]
+        word_speakers = [
+            (_speaker_assignment(w["start"], w["end"], speaker_turns, max_speaker_gap), w)
+            for w in words
+        ]
 
         i = 0
         while i < len(word_speakers):
-            speaker = word_speakers[i][0]
+            assignment = word_speakers[i][0]
             run: list[dict] = [word_speakers[i][1]]
             j = i + 1
-            while j < len(word_speakers) and word_speakers[j][0] == speaker:
+            while j < len(word_speakers) and word_speakers[j][0] == assignment:
                 run.append(word_speakers[j][1])
                 j += 1
             result.append({
                 "start": run[0]["start"],
                 "end": run[-1]["end"],
                 "text": "".join(w["word"] for w in run),
-                "speaker": speaker,
+                **assignment,
                 "words": run,
             })
             i = j
@@ -144,7 +183,9 @@ def render_diarized(segments: list[dict]) -> str:
         if r["speaker"] != prev_speaker:
             lines.append(f"\n[{r['speaker']}]")
             prev_speaker = r["speaker"]
-        lines.append(f"  [{format_time(r['start'])}] {r['text']}")
+        overlap = r.get("overlap_speakers", [])
+        marker = f" [겹침: {', '.join(overlap)}]" if overlap else ""
+        lines.append(f"  [{format_time(r['start'])}]{marker} {r['text']}")
     return "\n".join(lines).strip()
 
 
@@ -216,32 +257,17 @@ def parse_speakrs_turns(stdout: str) -> list[tuple[float, float, str]]:
 
 
 OPENBLAS_LIB = "/opt/homebrew/opt/openblas/lib"
-_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_SPEAKRS_BIN = os.path.join(_SCRIPT_DIR, ".speakrs", "bench_turns")
-
-
-def _speakrs_binary() -> str:
-    """Return the speakrs bench_turns binary path ($SPEAKRS_BIN override or the
-    cached build). Exit(1) with setup instructions when missing."""
-    path = os.environ.get("SPEAKRS_BIN") or DEFAULT_SPEAKRS_BIN
-    if not os.path.exists(path):
-        print("오류: speakrs 화자 구분 바이너리를 찾을 수 없습니다.")
-        print(f"  경로: {path}")
-        print("  최초 1회 빌드가 필요합니다:")
-        print(f"    cd {_SCRIPT_DIR} && ./setup_speakrs.sh")
-        print("  또는 화자 구분 없이 전사만: --no-diarize")
-        sys.exit(1)
-    return path
 
 
 def run_diarization(audio_path: str) -> list[tuple[float, float, str]]:
-    """Diarize a mono/16kHz/16-bit PCM wav via the speakrs (Rust/CoreML) binary.
+    """Return overlapping speaker turns from CoreML, or an explicit legacy TSV binary."""
+    binary = os.environ.get("SPEAKRS_BIN")
+    if not binary:
+        import speakrs
 
-    Returns (start, end, speaker) turns. speakrs streams progress to stderr
-    (inherited by the terminal); we capture stdout and parse it. Raises on failure.
-    First run compiles the CoreML model (~200s, one-off); warm runs are fast.
-    """
-    binary = _speakrs_binary()
+        pipeline = speakrs.Pipeline.from_pretrained("coreml")
+        result = pipeline.diarize_file(audio_path)
+        return [(s.start, s.end, s.speaker) for s in result.segments]
 
     env = {**os.environ}
     if os.path.isdir(OPENBLAS_LIB):
@@ -283,6 +309,7 @@ def transcribe_with_speakers(
     prompt: str | None,
     verbose: bool,
     normalize: bool,
+    max_speaker_gap: float = DEFAULT_MAX_SPEAKER_GAP,
 ) -> tuple[list[dict], dict]:
     with timed_step("    전체 소요: {}"):
         # Both Whisper and diarization share the same normalized wav — avoids double
@@ -298,7 +325,7 @@ def transcribe_with_speakers(
                 speaker_turns = run_diarization(work_path)
 
         print("[3/3] 결과 합치는 중...")
-        assigned = assign_speakers_by_word(result["segments"], speaker_turns)
+        assigned = assign_speakers_by_word(result["segments"], speaker_turns, max_speaker_gap)
     return assigned, result
 
 
@@ -337,9 +364,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", dest="json_output", metavar="PATH", help="JSON 출력 파일 경로")
     parser.add_argument(
         "--model", "-m",
-        default="large-v3",
+        default="large-v3-turbo",
         choices=list(MODEL_ALIASES.keys()),
-        help="Whisper 모델 (기본: large-v3 = 정확도 최우선, large-v3-turbo = 빠름)",
+        help="Whisper 모델 (기본: %(default)s)",
     )
     parser.add_argument(
         "--prompt", "-p",
@@ -350,12 +377,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--verbose", "-v", action="store_true", help="segment별 전사 중간 출력")
     parser.add_argument("--diarize-only", action="store_true",
                         help="전사 생략, 화자 구분만 실행 (--no-diarize와 상호배타)")
+    parser.add_argument(
+        "--max-speaker-gap", type=float, default=DEFAULT_MAX_SPEAKER_GAP, metavar="SECONDS",
+        help=f"화자 구간과 겹치지 않을 때 허용할 최대 간격(초, 기본: {DEFAULT_MAX_SPEAKER_GAP}). 초과 시 UNKNOWN",
+    )
     return parser
 
 
 def validate_args(args, parser: argparse.ArgumentParser) -> None:
     if args.diarize_only and args.no_diarize:
         parser.error("--diarize-only와 --no-diarize는 함께 사용할 수 없습니다.")
+    if not math.isfinite(args.max_speaker_gap) or args.max_speaker_gap < 0:
+        parser.error("--max-speaker-gap은 0 이상의 유한한 초 단위 값이어야 합니다.")
 
 
 def main():
@@ -368,13 +401,12 @@ def main():
         sys.exit(1)
 
     model_repo = MODEL_ALIASES[args.model]
-    prompt = args.prompt if args.prompt is not None else DEFAULT_KO_PROMPT
     normalize = not args.no_normalize
 
     json_payload = None
 
     if args.no_diarize:
-        text, raw = transcribe_only(args.audio, model_repo, args.language, prompt, args.verbose, normalize)
+        text, raw = transcribe_only(args.audio, model_repo, args.language, args.prompt, args.verbose, normalize)
         output_text = render_plain(text)
         json_payload = raw
 
@@ -384,7 +416,8 @@ def main():
 
     else:
         results, raw = transcribe_with_speakers(
-            args.audio, model_repo, args.language, prompt, args.verbose, normalize,
+            args.audio, model_repo, args.language, args.prompt, args.verbose, normalize,
+            max_speaker_gap=args.max_speaker_gap,
         )
         output_text = render_diarized(results)
         json_payload = {"segments": results, "raw": raw}

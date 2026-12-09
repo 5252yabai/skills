@@ -5,6 +5,7 @@ description = "Local on-device audio transcription (mlx-whisper) + speaker diari
 requires-python = ">=3.11"
 dependencies = [
     "mlx-whisper>=0.4",
+    "speakrs==0.8.0",
 ]
 
 [dependency-groups]

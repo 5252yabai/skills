@@ -1152,6 +1152,17 @@ wheels = [
 ]
 
 [[package]]
+name = "speakrs"
+version = "0.8.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/10/bd/2bede1e3dff2dd90d7655c7b742839623e61a9d8c37239e849596af67361/speakrs-0.8.0.tar.gz", hash = "sha256:76f8d879b3add74a70516f50e73f76c2d1ea13ab799b1ae71d5a3f687766f9d5", size = 18244190 }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cd/b8/8dfdac5eaa3abb7d1c404e6535930ee783532c2e7c50b2bf96cdcd531549/speakrs-0.8.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:9352b6bacb5419b7eccdc31f25de8209824b99ff42efb5db80021e360acc3217", size = 3531152 },
+    { url = "https://files.pythonhosted.org/packages/a7/0b/7b830efe88a3c0337e0a1069d565b63afb90ea9abc238ac592b561eac119/speakrs-0.8.0-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:8fb6e8336e77d63d0571214c216a47366a3e7098396b4fa115c3fe979b5f60ba", size = 22089578 },
+    { url = "https://files.pythonhosted.org/packages/39/b5/42cc49412ba089acef3a3fccea89c609595596129d05f345c9723c632b46/speakrs-0.8.0-cp311-abi3-win_amd64.whl", hash = "sha256:d2257bd545cc62eb533050ff1a8b699e6cc0b01548a7d11135872bfe90f226ec", size = 21489246 },
+]
+
+[[package]]
 name = "sympy"
 version = "1.14.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1283,6 +1294,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "mlx-whisper" },
+    { name = "speakrs" },
 ]
 
 [package.dev-dependencies]
@@ -1291,7 +1303,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "mlx-whisper", specifier = ">=0.4" }]
+requires-dist = [
+    { name = "mlx-whisper", specifier = ">=0.4" },
+    { name = "speakrs", specifier = "==0.8.0" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]

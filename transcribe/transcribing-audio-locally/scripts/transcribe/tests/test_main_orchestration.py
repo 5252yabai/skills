@@ -4,9 +4,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import contextlib
 import json
+from copy import deepcopy
 from unittest.mock import patch
 
-from transcribe import diarize_only, emit
+import pytest
+
+from transcribe import diarize_only, emit, main
 
 
 def test_emit_writes_text_to_output_file(tmp_path):
@@ -42,3 +45,33 @@ def test_diarize_only_returns_turns_from_run_diarization():
     assert result == turns
     # diarizes the normalized wav, not the original
     assert mock_rd.call_args[0][0] == "/tmp/norm.wav"
+
+
+@pytest.mark.parametrize("gap,expected", [("0.5", "UNKNOWN"), ("1.0", "SPEAKER_00")])
+def test_main_saves_bounded_assignment_overlap_and_untouched_raw(tmp_path, gap, expected):
+    audio = tmp_path / "input.wav"
+    audio.touch()
+    txt, js = tmp_path / "out.txt", tmp_path / "out.json"
+    raw = {"text": "질문 답변", "segments": [
+        {"start": 0, "end": 1, "text": "질문", "words": [
+            {"start": 0, "end": 1, "word": "질문", "probability": 0.9},
+        ]},
+        {"start": 2, "end": 3, "text": " 답변", "words": [
+            {"start": 2, "end": 3, "word": " 답변"},
+        ]},
+    ]}
+    before = deepcopy(raw)
+    turns = [(0, 1, "SPEAKER_00"), (0.2, 0.8, "SPEAKER_01")]
+    argv = ["transcribe.py", str(audio), "--max-speaker-gap", gap, "-o", str(txt), "--json", str(js)]
+    with patch("sys.argv", argv), \
+         patch("transcribe.maybe_normalized", return_value=contextlib.nullcontext("/tmp/norm.wav")), \
+         patch("transcribe.run_whisper", return_value=raw) as whisper, \
+         patch("transcribe.run_diarization", return_value=turns):
+        main()
+    whisper.assert_called_once_with("/tmp/norm.wav", "mlx-community/whisper-large-v3-turbo", "ko", None, False)
+    payload = json.loads(js.read_text())
+    assert payload["raw"] == before == raw
+    assert payload["segments"][1]["speaker"] == expected
+    assert payload["segments"][0]["overlap_speakers"] == ["SPEAKER_00", "SPEAKER_01"]
+    assert "[겹침: SPEAKER_00, SPEAKER_01]" in txt.read_text()
+    assert f"[{expected}]" in txt.read_text()

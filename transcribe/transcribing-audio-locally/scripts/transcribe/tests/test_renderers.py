@@ -65,3 +65,16 @@ def test_diarized_empty_is_empty_string():
 
 def test_plain_returns_text_unchanged():
     assert render_plain("그냥 텍스트\n둘째 줄") == "그냥 텍스트\n둘째 줄"
+
+
+def test_diarized_overlap_marker_does_not_change_transcript_text():
+    segment = {**diar_seg(1.0, "SPEAKER_00", "잠깐만요"),
+               "overlap_speakers": ["SPEAKER_00", "SPEAKER_01"]}
+    assert render_diarized([segment]) == (
+        "[SPEAKER_00]\n  [00:01] [겹침: SPEAKER_00, SPEAKER_01] 잠깐만요"
+    )
+    assert segment["text"] == "잠깐만요"
+
+
+def test_diarized_unknown_is_visible():
+    assert render_diarized([diar_seg(5.0, "UNKNOWN", "음")]) == "[UNKNOWN]\n  [00:05] 음"
