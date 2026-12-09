@@ -65,6 +65,8 @@ mcp__claude_ai_Slack__slack_search_channels 로 접근 가능한 채널 목록 �
 
 서브팀/유저 ID는 **추측하지 말고 반드시 조회**해서 확인한다.
 
+그룹 멘션을 `agent-slack`으로 보내거나 수정할 때는 [멘션 변환·복구](../../agent-slack/references/mentions.md)를 읽고 전송 방식을 선택한다.
+
 ### Step 4 — 사용자 확인
 
 두 메시지(톱/댓글)를 사용자에게 모두 보여준 뒤 게시 승인을 받는다. 승인 전에는 절대 전송하지 않는다.
@@ -77,8 +79,15 @@ mcp__claude_ai_Slack__slack_search_channels 로 접근 가능한 채널 목록 �
 
 2. slack_send_message(channel_id=<채널>, thread_ts=<톱의 ts>, text=<댓글>)
 
-3. 두 메시지의 ts를 사용자에게 보고
+3. 두 메시지의 ts로 Step 6 재조회
 ```
+
+### Step 6 — 게시 결과 검증
+
+1. 원격 스레드를 다시 읽어 승인된 본문·링크와 톱/댓글 연결을 대조한다.
+2. 멘션이 있으면 원격 `blocks`의 실제 요소 타입과 대상을 확인한다. 그룹은 `type: "usergroup"`·`usergroup_id`, 개인은 `type: "user"`·`user_id`, 전체/온라인 멘션은 `type: "broadcast"`·`range`가 의도한 값이어야 한다. 문자열 검색이나 CLI가 평문으로 변환한 출력은 멘션 검증 근거가 아니다.
+3. 원격 구조를 얻지 못하거나 mrkdwn만 있는 메시지는 Slack 실제 화면에서 클릭 가능한 멘션과 대상을 확인한다. 둘 다 확인할 수 없으면 `게시 완료·멘션 미검증`으로 보고한다. 정상 멘션 확인과 수신자의 알림 수신 여부는 구분한다.
+4. 멘션 오류 수정은 기존 메시지를 편집하고, 같은 기준으로 재조회해 나머지 본문·링크·댓글 보존까지 확인한다. 확인된 상태와 permalink를 보고한다.
 
 ## Quick Reference — mrkdwn 변환
 
