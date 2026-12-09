@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Renovator"
+  short_description: "외부 업데이트 우선, 사용 근거로 정리 계획 제안·승인 후 수행"
+  default_prompt: "$skill-renovator 모든 스킬의 출처·유지보수·최신판을 확인하고 외부 업데이트를 우선해줘. 사용 횟수로 정리 후보를 추리되 신규·행사성·공유 호출 예외를 구분해 변경 계획을 제시하고, 승인된 범위만 수행해줘."
