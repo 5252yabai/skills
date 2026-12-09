@@ -12,23 +12,22 @@ git clone --recurse-submodules https://github.com/5252yabai/skills.git
 
 > `miridih/`는 비공개 서브모듈(회사 전용 스킬)이라 권한이 없으면 빈 폴더로 보인다. 나머지는 모두 공개 범용 스킬이다.
 
-> Matt Pocock 스킬(grilling, tdd, handoff, wayfinder, to-spec, code-review 등)은 여기서 관리하지 않는다. `mattpocock-skills` 플러그인(마켓플레이스 `mattpocock/skills`)을 쓴다.
+> Matt Pocock 스킬은 필요한 항목만 개별 설치한다.
 
 ### description은 상시 비용이다
 
 링크된 스킬의 `description`은 매 세션 컨텍스트에 실린다(본문은 호출될 때만). 한 주제에 스킬을 여러 개 두면 그만큼 고정 지출이 늘어난다. **관련 스킬은 진입점 하나 + `references/` 구조로 묶는다** — `n8n/`이 그 예다(7종 통합, 1,475 → 147 토큰).
 
-사용 실적은 아래 통계표와 `~/.rig/usage.jsonl`로 확인한다. 안 쓰는 스킬은 링크를 끊거나 삭제한다.
+사용 실적은 아래 통계표와 접근 가능한 런타임 로그로 확인한다. 외부 스킬은 원본 유지보수·최신판을 확인해 업데이트를 우선하고, 저사용 후보는 신규 설치·행사성 업무·호출자를 함께 검토한다. 정리 절차는 `skill-renovator`를 따른다.
 
 ## 그룹
 
 | 그룹              | 스킬                                                                                                                                          |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **agent-browser** | 브라우저 자동화 에이전트                                                                                                                      |
-| **frontend**      | frontend-design, seo-audit, vercel-react-best-practices, webgpu-best-practices                                                                |
+| **frontend**      | frontend-design, vercel-react-best-practices                                                                |
 | **git-pr**        | commit                                                                                                                          |
-| **learning**      | tutor, tutor-setup                                                                                                                            |
-| **meta**          | skill-creator, find-skills                                                                                                                    |
+| **meta**          | skill-creator                                                                                                                    |
 | **n8n**           | 단일 스킬 + `references/` 7종 (mcp-tools, workflow-patterns, node-configuration, expression-syntax, code-javascript, code-python, validation) |
 | **slack**         | posting-to-slack-thread                                                                                                                       |
 | **testing**       | vitest                                                                                                                                        |
