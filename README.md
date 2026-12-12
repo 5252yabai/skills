@@ -16,9 +16,9 @@ git clone --recurse-submodules https://github.com/5252yabai/skills.git
 
 ### description은 상시 비용이다
 
-링크된 스킬의 `description`은 매 세션 컨텍스트에 실린다(본문은 호출될 때만). 한 주제에 스킬을 여러 개 두면 그만큼 고정 지출이 늘어난다. **관련 스킬은 진입점 하나 + `references/` 구조로 묶는다** — `n8n/`이 그 예다(7종 통합, 1,475 → 147 토큰).
+링크된 스킬의 `description`은 매 세션 컨텍스트에 실린다(본문은 호출될 때만). 한 주제에 스킬을 여러 개 두면 그만큼 고정 지출이 늘어난다. **관련 스킬은 진입점 하나 + `references/` 구조로 묶는다**.
 
-사용 실적은 아래 통계표와 접근 가능한 런타임 로그로 확인한다. 외부 스킬은 원본 유지보수·최신판을 확인해 업데이트를 우선하고, 저사용 후보는 신규 설치·행사성 업무·호출자를 함께 검토한다. 정리 절차는 `skill-renovator`를 따른다.
+사용 실적은 아래 통계표와 접근 가능한 런타임 로그로 확인한다. 외부 스킬은 원본 유지보수·최신판을 확인해 업데이트를 우선하고, 저사용 후보는 신규 설치·행사성 업무·호출자를 함께 검토한다.
 
 ## 그룹
 
@@ -28,7 +28,6 @@ git clone --recurse-submodules https://github.com/5252yabai/skills.git
 | **frontend**      | frontend-design, vercel-react-best-practices                                                                |
 | **git-pr**        | commit                                                                                                                          |
 | **meta**          | skill-creator                                                                                                                    |
-| **n8n**           | 단일 스킬 + `references/` 7종 (mcp-tools, workflow-patterns, node-configuration, expression-syntax, code-javascript, code-python, validation) |
 | **slack**         | posting-to-slack-thread                                                                                                                       |
 | **testing**       | vitest                                                                                                                                        |
 | **transcribe**    | transcribing-audio-locally                                                                                                                    |
