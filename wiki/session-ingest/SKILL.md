@@ -5,7 +5,7 @@ description: "AI 대화 세션을 원본으로 보존하고 새 지식만 위키
 
 # Session Ingest
 
-Vault는 `/Users/leejaeseok/texts_wiki`다. 먼저 해당 `AGENTS.md`를 읽는다.
+현재 저장소 루트에 `2.Wiki/0.index/index.md`가 있으면 그곳을 쓴다. 다른 프로젝트에서는 `${SESSION_INGEST_WIKI_ROOT:-$HOME/texts_wiki}`를 쓴다. 루트의 `AGENTS.md`와 인덱스를 확인하고 이후 경로는 그 루트 기준으로 해석한다.
 
 ## 1. 수집 여부
 
@@ -22,7 +22,7 @@ Vault는 `/Users/leejaeseok/texts_wiki`다. 먼저 해당 `AGENTS.md`를 읽는�
 
 ## 3. 위키 통합
 
-`/Users/leejaeseok/texts_wiki/.agents/skills/wiki-ingest/SKILL.md`의 절차를 따른다.
+`.agents/skills/wiki-ingest/SKILL.md`의 절차를 따른다.
 대상·질문·날짜로 기존 문서를 먼저 찾고, 새 결정·경험·재사용할 설명·중요한 정정이 있을 때만 갱신한다. 없으면 `NO_CHANGE`와 이유 한 줄로 종료하고 Wiki·index·log는 변경하지 않는다.
 문서 위치는 `AGENTS.md` 저장 규칙대로 다루는 대상의 폴더다. 이름이나 참조 원본 수를 이유로 새 문서를 만들지 않는다.
 
