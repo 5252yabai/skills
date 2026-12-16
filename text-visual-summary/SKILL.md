@@ -1,6 +1,6 @@
 ---
 name: text-visual-summary
-description: Analyze and summarize any source text, then turn it into a single self-contained HTML report rich with charts, diagrams, and visual elements. Use when the user wants to "시각화해줘", "요약해서 html로", "분석해서 그래프로", "visualize this text", "make a visual report/dashboard", or hands over a transcript, meeting notes, document, article, or research and asks for a visual summary.
+description: 원문·회의록·전사를 시각 자료가 있는 단일 HTML 리포트로 요약할 때 사용한다.
 ---
 
 # Text → Visual HTML Summary
@@ -16,10 +16,6 @@ HTML의 모든 수치·이름·인용·주장은 원문의 특정 대목으로 �
 - 중요한 수치와 발언은 원문 표현을 그대로 옮긴다. 상대 날짜("다음 주"), 불명확한 이름·약어는 확정할 근거가 있을 때만 바꾸고, 없으면 원문대로 두고 표시한다.
 - 손실이 있는 원문(STT 전사, OCR)이면 리포트 상단에 한계를 밝힌다. 화자 라벨이 불확실하면 발언을 사람이 아니라 주제·결정에 귀속한다.
 - 내용이 있는 섹션만 만든다.
-
-## 디자인
-
-요청받은 스타일이 없으면 `design-taste-frontend`를 로드해 이 원문과 독자에 맞춰 매번 새로 디자인한다. 이전에 만든 HTML의 CSS·레이아웃·색은 출발점으로 쓰지 않는다.
 
 ## 산출물
 

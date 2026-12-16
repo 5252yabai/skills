@@ -1,16 +1,10 @@
 ---
 name: wiki-query
-description: "위키와 원본을 탐색해 질문에 답한다. '/wiki-query', '/query', '위키에서 찾아줘', '내가 ~에 대해 뭐라고 했어?' 요청에 사용한다."
+description: 개인 위키와 원본을 검색해 질문에 답한다. /wiki-query 또는 /query로 호출한다.
 ---
 
-# Query
+현재 저장소 루트에 `2.Wiki/0.index/index.md`가 있으면 그곳을, 없으면 `${SESSION_INGEST_WIKI_ROOT:-$HOME/texts_wiki}`를 볼트 루트로 쓴다. 볼트의 `AGENTS.md`를 따른다.
 
-현재 저장소 루트에 `2.Wiki/0.index/index.md`가 있으면 그곳을 쓴다. 다른 프로젝트에서는 `${SESSION_INGEST_WIKI_ROOT:-$HOME/texts_wiki}`를 쓴다. 루트의 `AGENTS.md`와 인덱스를 확인하고 이후 경로는 그 루트 기준으로 해석한다.
+결론과 출처를 함께 제시한다. 사용자 발언·외부 주장·AI 해석, 당시 판단·현재 확인을 구분하고 인용은 원문을 유지한다.
 
-## 절차
-
-1. 요청에서 대상·질문·시기 키워드를 뽑는다. 루트 `AGENTS.md`의 조회 순서로 검색한다. `python3 .tooling/wiki/search.py "검색어"`로 후보를 좁힌다.
-2. 관련 문서만 읽는다(`2.Wiki/` 아래 주제·조직 폴더). 일치한 섹션과 필요한 전후 맥락을 확인한다.
-3. 출처와 맥락 확인이 필요하면 해당 Raw·전사·외부 근거를 읽는다. 원본 탐색을 요청받았으면 직접 확인한다. Raw는 수정하지 않는다.
-4. 결론과 출처를 간결하게 답한다. 사용자 발언·외부 주장·AI 해석, 과거 판단·현재 확인을 구분한다. 원문 인용은 그대로 보존한다.
-5. 사용자가 저장을 원하지 않거나 기존 문서로 충분하면 답변만 한다. 새 결정·경험·재사용할 설명 또는 중요한 정정을 보존할 때는 `.agents/skills/wiki-ingest/SKILL.md`를 따른다.
+기본은 조회다. 새 지식을 보존할 때만 볼트의 `.agents/skills/wiki-ingest/SKILL.md`를 따른다.
