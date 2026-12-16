@@ -25,13 +25,14 @@ git clone --recurse-submodules https://github.com/5252yabai/skills.git
 | 그룹              | 스킬                                                                                                                                          |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **agent-browser** | 브라우저 자동화 에이전트                                                                                                                      |
-| **frontend**      | frontend-design, vercel-react-best-practices                                                                |
+| **trim-code**     | 코드·주석·전달 전용 props 정리 |
+| **frontend**      | vercel-react-best-practices                                                                |
 | **git-pr**        | commit                                                                                                                          |
 | **meta**          | skill-creator                                                                                                                    |
 | **slack**         | posting-to-slack-thread                                                                                                                       |
 | **testing**       | vitest                                                                                                                                        |
 | **transcribe**    | transcribing-audio-locally                                                                                                                    |
-| **wiki**          | wiki-context, wiki-query, session-ingest                                                                                                      |
+| **wiki**          | wiki-query, session-ingest                                                                                                      |
 | **miridih**       | (비공개 서브모듈)                                                                                                                             |
 
 <!-- SKILL-USAGE:START -->
