@@ -30,7 +30,7 @@ description: 회의 녹음을 전사하고 회의록·시각 HTML로 정리할 �
 | 전사      | `transcribing-audio-locally`                                                                                         | 모든 오디오의 TXT·JSON이 보관 폴더의 `assets/`에 있다    |
 | 회의록    | 이 스킬                                                                                                              | 아래 "회의록"                                            |
 | 시각 HTML | `text-visual-summary`                                                                                                | 그 스킬의 완료 조건과 아래 "시각 자료"                  |
-| 업로드    | Confluence는 [Artifacts 게시 절차](../miridih/references/artifacts-publish.md)만 쓴다. Confluence 없이 링크 공유만 요청받았을 때 `sharing-internal-html` | 그 절차의 완료 기준을 충족했고 수신자가 열 URL을 확보했다 |
+| 업로드    | Confluence는 [Artifacts 게시 절차](../miridih/references/artifacts-publish.md)만 쓴다. | 그 절차의 완료 기준을 충족했고 수신자가 열 URL을 확보했다 |
 | 슬랙 게시 | `posting-to-slack-thread`                                                                                            | 사용자가 승인한 초안이 게시됐다                          |
 | 이슈 후보 | AXProduction 업무는 `axprod-issue`, 파트 업무는 `create-service-util-issue`                                          | 후보마다 제목·타입·담당자·중복 여부를 표로 제시했다      |
 
